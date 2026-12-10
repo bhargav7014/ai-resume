@@ -278,8 +278,12 @@ const BuilderPage = () => {
   }
 
   return (
-    <div ref={containerRef} className="flex h-[calc(100vh-64px)] bg-[#09090b] text-zinc-100 selection:bg-emerald-500/30 overflow-hidden">
-      <div style={{ width: `${leftWidth}%` }} className="h-full overflow-y-auto no-print flex-shrink-0">
+    <div
+      ref={containerRef}
+      style={{ '--left-width': `${leftWidth}%` }}
+      className="flex flex-col lg:flex-row min-h-[calc(100vh-64px)] lg:h-[calc(100vh-64px)] bg-zinc-950 text-zinc-100 selection:bg-emerald-500/30 lg:overflow-hidden"
+    >
+      <div className="w-full lg:w-[var(--left-width)] lg:h-full lg:overflow-y-auto no-print flex-shrink-0 border-b lg:border-b-0 border-zinc-800">
         <ResumeForm 
           resume={resume} 
           handleInputChange={handleInputChange}
@@ -304,12 +308,12 @@ const BuilderPage = () => {
 
       <div 
         onMouseDown={handleMouseDown}
-        className="w-2 flex-shrink-0 bg-zinc-900 hover:bg-emerald-500/40 active:bg-emerald-500/60 cursor-col-resize transition-colors duration-200 relative group no-print"
+        className="hidden lg:block w-1.5 flex-shrink-0 bg-zinc-900 hover:bg-emerald-500/40 active:bg-emerald-500/60 cursor-col-resize transition-colors duration-200 relative group no-print"
       >
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-10 bg-zinc-700 group-hover:bg-emerald-400 rounded-full transition-colors"></div>
       </div>
 
-      <div style={{ width: `${100 - leftWidth}%` }} className="h-full overflow-y-auto bg-zinc-900/20 p-8 flex justify-center items-start flex-shrink-0">
+      <div className="w-full lg:w-[calc(100%-var(--left-width))] lg:h-full overflow-x-auto lg:overflow-y-auto bg-zinc-900/30 p-4 sm:p-8 flex justify-center items-start flex-shrink-0">
         <div id="resume-preview-container">
            <ResumePreview resume={resume} template={selectedTemplate} />
         </div>

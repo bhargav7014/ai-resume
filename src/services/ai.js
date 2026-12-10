@@ -58,23 +58,94 @@ const requestAI = async ({ messages, model = 'llama-3.3-70b-versatile', temperat
   return content
 }
 
+const STOP_WORDS = new Set([
+  'with', 'that', 'this', 'from', 'have', 'will', 'your', 'about', 'into', 'more', 'than',
+  'they', 'them', 'were', 'been', 'being', 'also', 'such', 'only', 'over', 'some', 'when',
+  'where', 'which', 'while', 'work', 'working', 'experience', 'team', 'role', 'ability',
+  'strong', 'skills', 'years', 'year', 'using', 'used', 'including', 'across', 'must', 'should',
+])
+
+const extractKeywords = (text) => {
+  const tokens = String(text || '').toLowerCase().match(/[a-z0-9][a-z0-9+#.-]{1,}/g) || []
+  return [...new Set(tokens.filter((t) => t.length >= 3 && !STOP_WORDS.has(t)))]
+}
+
+const computeResumeSignals = (resumeData, jobDescription = '') => {
+  const skills = (resumeData.skills || []).filter(Boolean)
+  const experience = resumeData.experience || []
+  const education = resumeData.education || []
+  const projects = resumeData.projects || []
+
+  let completeness = 0
+  if (resumeData.name?.trim()) completeness += 2
+  if (resumeData.title?.trim()) completeness += 2
+  if (resumeData.email?.trim() || resumeData.phone?.trim() || resumeData.location?.trim()) completeness += 2
+  if ((resumeData.summary || '').trim().length >= 40) completeness += 3
+  if (experience.some((e) => e.title?.trim() && e.description?.trim())) completeness += 5
+  if (skills.length >= 3) completeness += 3
+  if (education.length > 0) completeness += 2
+  if (projects.length > 0) completeness += 1
+
+  const resumeText = [
+    resumeData.title,
+    resumeData.summary,
+    skills.join(' '),
+    ...experience.map((e) => `${e.title || ''} ${e.company || ''} ${e.description || ''}`),
+    ...projects.map((p) => `${p.title || ''} ${p.description || ''}`),
+    ...education.map((ed) => `${ed.degree || ''} ${ed.institution || ''}`),
+  ]
+    .join(' ')
+    .toLowerCase()
+
+  const jdKeywords = extractKeywords(jobDescription).slice(0, 30)
+  const matchedKeywords = jdKeywords.filter((kw) => resumeText.includes(kw))
+  const missingKeywords = jdKeywords.filter((kw) => !resumeText.includes(kw))
+  const keywordMatchRatio = jdKeywords.length > 0 ? matchedKeywords.length / jdKeywords.length : null
+
+  return {
+    completeness, // 0..20
+    matchedKeywords: matchedKeywords.slice(0, 12),
+    missingKeywords: missingKeywords.slice(0, 10),
+    keywordMatchRatio,
+  }
+}
+
 export const analyzeResumeWithAI = async (resumeData, jobDescription = '') => {
+  const signals = computeResumeSignals(resumeData, jobDescription)
+
   const prompt = `
 You are an elite technical recruiter and ATS optimization expert.
-Critically analyze the resume below for professional impact, measurable achievements, and keyword alignment.
-${jobDescription ? `TARGET JOB DESCRIPTION:\n${jobDescription}\n` : 'Analyze against modern technology industry standards.'}
+Evaluate the resume below using this exact 100-point rubric:
+1. "keywordScore" (0-35): ${
+    jobDescription
+      ? `Alignment with the target job description (${Math.round((signals.keywordMatchRatio || 0) * 100)}% literal keyword overlap; matched: ${signals.matchedKeywords.join(', ') || 'none'}).`
+      : 'Presence of clear, relevant technical and domain keywords for the stated role.'
+  }
+2. "impactScore" (0-25): Strong action verbs, concrete ownership, and measurable outcomes/metrics.
+3. "clarityScore" (0-20): Concise phrasing, scannable structure, and ATS readability.
+4. "completenessScore" (0-20): Deterministic baseline is ${signals.completeness}/20 based on filled sections.
+
+Scoring bands:
+- 0-39: Sparse or missing core sections.
+- 40-59: Basic draft lacking impact or key details.
+- 60-74: Solid resume but missing measurable metrics or target keywords.
+- 75-89: Strong, well-structured resume with clear impact and solid alignment.
+- 90-100: Exceptional, tightly tailored, high-impact resume.
+
+${jobDescription ? `TARGET JOB DESCRIPTION:\n${jobDescription}\n` : 'No target job description provided; evaluate against standard industry expectations for the stated title.'}
 
 Return exactly this JSON shape:
 {
-  "score": number,
+  "keywordScore": number,
+  "impactScore": number,
+  "clarityScore": number,
   "feedback": ["tip 1", "tip 2", "tip 3", "tip 4", "tip 5"]
 }
 
 Rules:
-- Score from 0-100. Be strict; never guarantee employment.
-- Give exactly 5 specific, actionable tips.
+- Score each category honestly across the full range (do not default to ~68).
+- Give exactly 5 specific, actionable tips referencing actual sections/content.
 - Do not invent experience, metrics, skills, employers, or qualifications.
-- Only recommend keywords that are supported by the target job description or resume.
 - Return JSON only.
 
 RESUME DATA:
@@ -92,8 +163,21 @@ ${JSON.stringify(resumeData, null, 2)}
   })
 
   const result = parseJsonResponse(content)
+  const keywordScore = Math.max(0, Math.min(35, Number(result.keywordScore) || 0))
+  const impactScore = Math.max(0, Math.min(25, Number(result.impactScore) || 0))
+  const clarityScore = Math.max(0, Math.min(20, Number(result.clarityScore) || 0))
+  const completenessScore = signals.completeness
+  const totalScore = Math.max(0, Math.min(100, Math.round(keywordScore + impactScore + clarityScore + completenessScore)))
+
   return {
-    score: Math.max(0, Math.min(100, Number(result.score) || 0)),
+    score: totalScore,
+    breakdown: {
+      keywords: Math.round(keywordScore),
+      impact: Math.round(impactScore),
+      clarity: Math.round(clarityScore),
+      completeness: completenessScore,
+    },
+    missingKeywords: signals.missingKeywords,
     feedback: Array.isArray(result.feedback) ? result.feedback.slice(0, 5) : [],
   }
 }

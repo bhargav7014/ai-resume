@@ -313,7 +313,7 @@ const BuilderPage = () => {
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-10 bg-zinc-700 group-hover:bg-emerald-400 rounded-full transition-colors"></div>
       </div>
 
-      <div className="w-full lg:w-[calc(100%-var(--left-width))] lg:h-full overflow-x-auto lg:overflow-y-auto bg-zinc-900/30 p-4 sm:p-8 flex justify-center items-start flex-shrink-0">
+      <div className="w-full lg:w-[calc(100%-var(--left-width))] lg:h-full overflow-x-auto lg:overflow-y-auto bg-zinc-900/30 p-4 sm:p-8 flex justify-center items-start flex-shrink-0 print:w-full print:p-0 print:bg-white">
         <div id="resume-preview-container">
            <ResumePreview resume={resume} template={selectedTemplate} />
         </div>

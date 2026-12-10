@@ -27,9 +27,20 @@ const ResumeForm = ({
   onResetWorkspace,
   jobDescription,
   setJobDescription,
+  aiError,
+  onClearAiError,
 }) => {
   return (
     <div className="w-full space-y-8 p-6 lg:p-8">
+      {aiError && (
+        <div className="flex items-start justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+          <span>{aiError}</span>
+          <button type="button" onClick={onClearAiError} className="font-bold text-red-200 hover:text-white" aria-label="Dismiss error">
+            ×
+          </button>
+        </div>
+      )}
+
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
         <div className="flex flex-wrap items-center gap-3">

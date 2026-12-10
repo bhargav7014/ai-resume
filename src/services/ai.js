@@ -19,23 +19,42 @@ const parseJsonResponse = (content) => {
   }
 }
 
+const formatFriendlyAIError = (status, rawMessage = '') => {
+  const msg = String(rawMessage || '')
+  if (status === 402 || /quota|credits|billing|expired|insufficient/i.test(msg)) {
+    return 'AI provider quota or free trial has expired. Please check your API credits in .env.'
+  }
+  if (status === 429 || status === 503 || /rate limit|too many requests|high demand/i.test(msg)) {
+    return 'AI service is temporarily busy or rate-limited. Please wait a moment and try again.'
+  }
+  if (status === 401 || status === 403) {
+    return 'AI authentication failed. Please verify your API keys in .env.'
+  }
+  return msg || `AI request failed (${status || 'unknown error'}). Please try again.`
+}
+
 const requestAI = async ({ messages, model = 'llama-3.3-70b-versatile', temperature = 0.3, json = false }) => {
-  const response = await fetch(AI_ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model,
-      messages,
-      temperature,
-      ...(json ? { response_format: { type: 'json_object' } } : {}),
-    }),
-  })
+  let response
+  try {
+    response = await fetch(AI_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model,
+        messages,
+        temperature,
+        ...(json ? { response_format: { type: 'json_object' } } : {}),
+      }),
+    })
+  } catch {
+    throw new Error('Unable to reach the AI server. Make sure the backend is running (npm run dev:full).')
+  }
 
   const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(data.error || `AI request failed (${response.status})`)
+  if (!response.ok) throw new Error(formatFriendlyAIError(response.status, data.error))
 
   const content = data.choices?.[0]?.message?.content
-  if (!content) throw new Error('AI returned an empty response')
+  if (!content) throw new Error('AI returned an empty response. Please try again.')
   return content
 }
 
@@ -81,13 +100,14 @@ ${JSON.stringify(resumeData, null, 2)}
 
 export const enhanceTextWithAI = async (text, fieldType, jobDescription = '') => {
   const prompt = `
-You are a professional resume writer. Improve this ${fieldType} so it is concise, credible, achievement-oriented, and ATS-friendly.
+You are a professional resume writer and ATS specialist. Rewrite this ${fieldType} so it is concise, impactful, and ATS-friendly.
 ${jobDescription ? `Target job description:\n${jobDescription}\n` : ''}
 
 Rules:
-- Preserve the original facts.
-- Never invent numbers, technologies, responsibilities, employers, or achievements.
-- Do not add explanations or quotation marks.
+- Start bullet points with strong action verbs and highlight measurable results already present in the text.
+- Preserve all original facts; never invent numbers, metrics, technologies, responsibilities, employers, or achievements.
+- If a target job description is provided, align phrasing and relevant keywords only when supported by the original text.
+- Do not add explanations, markdown headings, or quotation marks.
 - Return only the improved text.
 
 Original text:

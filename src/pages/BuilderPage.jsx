@@ -31,6 +31,7 @@ const BuilderPage = () => {
   const [isImporting, setIsImporting] = useState(false);
   const [analysis, setAnalysis] = useState({ score: 0, feedback: [] });
   const [jobDescription, setJobDescription] = useState('');
+  const [aiError, setAiError] = useState('');
 
   // --- Resizable Panes ---
   const [leftWidth, setLeftWidth] = useState(50);
@@ -73,12 +74,14 @@ const BuilderPage = () => {
 
   const handleImport = async (text) => {
     setIsImporting(true);
+    setAiError('');
     try {
       const parsedResume = await parseResumeWithAI(text);
       setResume({ ...EMPTY_RESUME, ...parsedResume, projects: parsedResume.projects || [] });
       setIsImportModalOpen(false);
       setIsStarted(true);
     } catch (error) {
+      setAiError(error?.message || "Magic Import failed. Please try again.");
       alert(error?.message ? `Magic Import failed: ${error.message}` : "Magic Import failed. Please try again.");
       console.error(error);
     } finally {
@@ -88,13 +91,14 @@ const BuilderPage = () => {
 
   const handleAnalyze = async () => {
     setIsAnalyzerLoading(true);
+    setAiError('');
     setAnalysis({ score: 0, feedback: [] }); // Reset to show progress
     try {
       const result = await analyzeResumeWithAI(resume, jobDescription);
       setAnalysis(result);
       setIsAnalyzerOpen(true);
     } catch (error) {
-      alert(error.message || "AI Analysis failed. Make sure you have added a valid AI API key to your .env file.");
+      setAiError(error?.message || "AI Analysis failed. Please try again.");
       console.error(error);
     } finally {
       setIsAnalyzerLoading(false);
@@ -105,6 +109,7 @@ const BuilderPage = () => {
     if (!currentText) return;
     const loadingId = section === 'summary' ? 'summary' : `${section}-${index}-${field}`;
     setIsAILoading(loadingId);
+    setAiError('');
     try {
       const enhancedText = await enhanceTextWithAI(currentText, field, jobDescription);
       setResume(prev => {
@@ -116,7 +121,7 @@ const BuilderPage = () => {
         return { ...prev, [section]: updatedSection };
       });
     } catch (error) {
-      alert(error.message || "AI Enhancement failed.");
+      setAiError(error?.message || "AI Enhancement failed. Please try again.");
       console.error("AI Enhancement failed:", error);
     } finally {
       setIsAILoading(null);
@@ -303,6 +308,8 @@ const BuilderPage = () => {
           onResetWorkspace={handleResetWorkspace}
           jobDescription={jobDescription}
           setJobDescription={setJobDescription}
+          aiError={aiError}
+          onClearAiError={() => setAiError('')}
         />
       </div>
 

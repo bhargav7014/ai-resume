@@ -58,13 +58,16 @@ const Home = () => (
           <h2 className="mt-3 text-3xl font-black tracking-tight md:text-5xl">Everything you need to improve the resume you already have.</h2>
         </div>
         <div className="grid gap-5 md:grid-cols-3">
-          {features.map(({ icon: Icon, title, text }) => (
-            <article key={title} className="rounded-3xl border border-zinc-800 bg-zinc-900/50 p-7 transition hover:-translate-y-1 hover:border-emerald-500/30">
-              <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-400"><Icon size={23} /></div>
-              <h3 className="text-xl font-bold">{title}</h3>
-              <p className="mt-3 leading-7 text-zinc-500">{text}</p>
-            </article>
-          ))}
+          {features.map(({ icon, title, text }) => {
+            const Icon = icon
+            return (
+              <article key={title} className="rounded-3xl border border-zinc-800 bg-zinc-900/50 p-7 transition hover:-translate-y-1 hover:border-emerald-500/30">
+                <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-400"><Icon size={23} /></div>
+                <h3 className="text-xl font-bold">{title}</h3>
+                <p className="mt-3 leading-7 text-zinc-500">{text}</p>
+              </article>
+            )
+          })}
         </div>
       </div>
     </section>

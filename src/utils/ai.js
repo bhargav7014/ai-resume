@@ -1,5 +1,24 @@
 const AI_ENDPOINT = '/api/ai'
 
+const parseJsonResponse = (content) => {
+  const cleaned = String(content || '')
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim()
+
+  try {
+    return JSON.parse(cleaned)
+  } catch {
+    const start = cleaned.indexOf('{')
+    const end = cleaned.lastIndexOf('}')
+    if (start !== -1 && end > start) {
+      return JSON.parse(cleaned.slice(start, end + 1))
+    }
+    throw new Error('AI returned invalid JSON')
+  }
+}
+
 const requestAI = async ({ messages, model = 'llama-3.3-70b-versatile', temperature = 0.3, json = false }) => {
   const response = await fetch(AI_ENDPOINT, {
     method: 'POST',
@@ -53,7 +72,7 @@ ${JSON.stringify(resumeData, null, 2)}
     ],
   })
 
-  const result = JSON.parse(content)
+  const result = parseJsonResponse(content)
   return {
     score: Math.max(0, Math.min(100, Number(result.score) || 0)),
     feedback: Array.isArray(result.feedback) ? result.feedback.slice(0, 5) : [],
@@ -116,5 +135,5 @@ ${rawText}
     ],
   })
 
-  return JSON.parse(content)
+  return parseJsonResponse(content)
 }

@@ -1,17 +1,18 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import Form from '../components/builder/Form';
-import Resume from '../components/preview/Resume';
+import ResumeForm from '../components/ResumeForm';
+import ResumePreview from '../components/ResumePreview';
 import AnalyzerModal from '../components/builder/AnalyzerModal';
-import { analyzeResumeWithAI, enhanceTextWithAI, parseResumeWithAI } from '../utils/ai';
+import { analyzeResumeWithAI, enhanceTextWithAI, parseResumeWithAI } from '../services/ai';
 import { Document, Packer, Paragraph, TextRun } from 'docx';
 import { saveAs } from 'file-saver';
 import ImportModal from '../components/builder/ImportModal';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 
 const EMPTY_RESUME = {
   name: '',
   title: '',
+  email: '',
+  phone: '',
+  location: '',
   summary: '',
   skills: [],
   experience: [],
@@ -78,7 +79,7 @@ const BuilderPage = () => {
       setIsImportModalOpen(false);
       setIsStarted(true);
     } catch (error) {
-      alert("Magic Import failed. Please try again.");
+      alert(error?.message ? `Magic Import failed: ${error.message}` : "Magic Import failed. Please try again.");
       console.error(error);
     } finally {
       setIsImporting(false);
@@ -93,7 +94,7 @@ const BuilderPage = () => {
       setAnalysis(result);
       setIsAnalyzerOpen(true);
     } catch (error) {
-      alert("AI Analysis failed. Make sure you have added a valid Groq API Key to your .env file.");
+      alert(error.message || "AI Analysis failed. Make sure you have added a valid AI API key to your .env file.");
       console.error(error);
     } finally {
       setIsAnalyzerLoading(false);
@@ -115,6 +116,7 @@ const BuilderPage = () => {
         return { ...prev, [section]: updatedSection };
       });
     } catch (error) {
+      alert(error.message || "AI Enhancement failed.");
       console.error("AI Enhancement failed:", error);
     } finally {
       setIsAILoading(null);
@@ -278,7 +280,7 @@ const BuilderPage = () => {
   return (
     <div ref={containerRef} className="flex h-[calc(100vh-64px)] bg-[#09090b] text-zinc-100 selection:bg-emerald-500/30 overflow-hidden">
       <div style={{ width: `${leftWidth}%` }} className="h-full overflow-y-auto no-print flex-shrink-0">
-        <Form 
+        <ResumeForm 
           resume={resume} 
           handleInputChange={handleInputChange}
           handleNestedChange={handleNestedChange}
@@ -309,7 +311,7 @@ const BuilderPage = () => {
 
       <div style={{ width: `${100 - leftWidth}%` }} className="h-full overflow-y-auto bg-zinc-900/20 p-8 flex justify-center items-start flex-shrink-0">
         <div id="resume-preview-container">
-           <Resume resume={resume} template={selectedTemplate} />
+           <ResumePreview resume={resume} template={selectedTemplate} />
         </div>
       </div>
 

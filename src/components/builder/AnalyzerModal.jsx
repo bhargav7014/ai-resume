@@ -20,12 +20,46 @@ const AnalyzerModal = ({ isOpen, onClose, analysis }) => {
         <div className="p-8 overflow-y-auto">
           <div className="mb-8 text-center">
             <div className="inline-flex items-center justify-center w-32 h-32 rounded-full border-8 border-gray-700 relative">
-              <span className={`text-3xl font-bold ${analysis.score > 70 ? 'text-green-500' : analysis.score > 40 ? 'text-yellow-500' : 'text-red-500'}`}>
+              <span className={`text-3xl font-bold ${analysis.score >= 75 ? 'text-green-500' : analysis.score >= 50 ? 'text-yellow-500' : 'text-red-500'}`}>
                 {analysis.score}
               </span>
               <span className="text-xs text-gray-400 absolute -bottom-6">ATS SCORE</span>
             </div>
           </div>
+
+          {analysis.breakdown && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+              <div className="bg-gray-900/60 border border-gray-700/60 rounded-lg p-3 text-center">
+                <div className="text-xs text-gray-400">Keywords</div>
+                <div className="text-base font-bold text-white">{analysis.breakdown.keywords}/35</div>
+              </div>
+              <div className="bg-gray-900/60 border border-gray-700/60 rounded-lg p-3 text-center">
+                <div className="text-xs text-gray-400">Impact</div>
+                <div className="text-base font-bold text-white">{analysis.breakdown.impact}/25</div>
+              </div>
+              <div className="bg-gray-900/60 border border-gray-700/60 rounded-lg p-3 text-center">
+                <div className="text-xs text-gray-400">Clarity</div>
+                <div className="text-base font-bold text-white">{analysis.breakdown.clarity}/20</div>
+              </div>
+              <div className="bg-gray-900/60 border border-gray-700/60 rounded-lg p-3 text-center">
+                <div className="text-xs text-gray-400">Completeness</div>
+                <div className="text-base font-bold text-white">{analysis.breakdown.completeness}/20</div>
+              </div>
+            </div>
+          )}
+
+          {analysis.missingKeywords?.length > 0 && (
+            <div className="mb-6">
+              <h3 className="text-sm font-semibold text-gray-300 mb-2">Missing Job Description Keywords</h3>
+              <div className="flex flex-wrap gap-1.5">
+                {analysis.missingKeywords.map((kw) => (
+                  <span key={kw} className="px-2 py-0.5 text-xs rounded bg-yellow-500/10 text-yellow-300 border border-yellow-500/30">
+                    {kw}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
           <h3 className="text-lg font-semibold text-white mb-4">Actionable Feedback</h3>
           <ul className="space-y-3">

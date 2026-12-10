@@ -1,12 +1,11 @@
 import React from 'react'
 import { Download, FileText, RotateCcw, Target, Upload } from 'lucide-react'
 import TemplateSelector from './TemplateSelector'
-import AIImproveButton from './AIImproveButton'
-
-const inputClass =
-  'w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30'
-
-const labelClass = 'block text-xs font-semibold text-zinc-400 mb-1.5'
+import PersonalInfoSection from './form/PersonalInfoSection'
+import ExperienceSection from './form/ExperienceSection'
+import ProjectsSection from './form/ProjectsSection'
+import EducationSkillsSection from './form/EducationSkillsSection'
+import { inputClass } from './form/formStyles'
 
 const ResumeForm = ({
   resume,
@@ -98,182 +97,42 @@ const ResumeForm = ({
           />
         </section>
 
-        {/* Personal Info */}
-        <section className="space-y-4">
-          <h2 className="text-base font-bold text-white border-b border-zinc-800 pb-2">Personal Info</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="name" className={labelClass}>Full Name</label>
-              <input id="name" name="name" type="text" value={resume.name || ''} onChange={handleInputChange} className={inputClass} placeholder="Jane Doe" />
-            </div>
-            <div>
-              <label htmlFor="title" className={labelClass}>Professional Title</label>
-              <input id="title" name="title" type="text" value={resume.title || ''} onChange={handleInputChange} className={inputClass} placeholder="Full Stack Developer" />
-            </div>
-            <div>
-              <label htmlFor="email" className={labelClass}>Email</label>
-              <input id="email" name="email" type="email" value={resume.email || ''} onChange={handleInputChange} className={inputClass} placeholder="jane@example.com" />
-            </div>
-            <div>
-              <label htmlFor="phone" className={labelClass}>Phone</label>
-              <input id="phone" name="phone" type="text" value={resume.phone || ''} onChange={handleInputChange} className={inputClass} placeholder="+1 555 123 4567" />
-            </div>
-            <div className="sm:col-span-2">
-              <label htmlFor="location" className={labelClass}>Location</label>
-              <input id="location" name="location" type="text" value={resume.location || ''} onChange={handleInputChange} className={inputClass} placeholder="Bangalore, India" />
-            </div>
-          </div>
-        </section>
+        <PersonalInfoSection
+          resume={resume}
+          handleInputChange={handleInputChange}
+          handleAIEnhance={handleAIEnhance}
+          isAILoading={isAILoading}
+          jobDescription={jobDescription}
+        />
 
-        {/* Summary */}
-        <section className="space-y-2">
-          <div className="flex items-center justify-between">
-            <label htmlFor="summary" className="text-base font-bold text-white">Professional Summary</label>
-            <AIImproveButton
-              onClick={() => handleAIEnhance('summary', null, 'summary', resume.summary)}
-              isLoading={isAILoading === 'summary'}
-              disabled={!resume.summary?.trim()}
-              label={jobDescription ? 'Improve & Tailor' : 'Improve with AI'}
-              loadingLabel="Improving..."
-            />
-          </div>
-          <textarea
-            id="summary"
-            name="summary"
-            value={resume.summary || ''}
-            onChange={handleInputChange}
-            className={`${inputClass} h-28 resize-y`}
-            placeholder="Briefly summarize your experience, strengths, and focus..."
-          />
-        </section>
+        <ExperienceSection
+          experience={resume.experience}
+          handleNestedChange={handleNestedChange}
+          addSectionItem={addSectionItem}
+          removeSectionItem={removeSectionItem}
+          handleAIEnhance={handleAIEnhance}
+          isAILoading={isAILoading}
+          jobDescription={jobDescription}
+        />
 
-        {/* Experience */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-bold text-white">Experience</h2>
-            <button type="button" onClick={() => addSectionItem('experience')} className="text-xs font-semibold text-emerald-400 hover:text-emerald-300">
-              + Add Experience
-            </button>
-          </div>
-          <div className="space-y-4">
-            {(resume.experience || []).map((exp, index) => (
-              <div key={exp.id || index} className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-zinc-500">Position {index + 1}</span>
-                  <button type="button" onClick={() => removeSectionItem('experience', index)} className="text-xs text-zinc-500 hover:text-red-400">
-                    Remove
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input type="text" name="title" placeholder="Job Title" value={exp.title || ''} onChange={(e) => handleNestedChange('experience', index, e)} className={inputClass} />
-                  <input type="text" name="company" placeholder="Company" value={exp.company || ''} onChange={(e) => handleNestedChange('experience', index, e)} className={inputClass} />
-                </div>
-                <input type="text" name="duration" placeholder="Duration (e.g. Oct 2024 - Present)" value={exp.duration || ''} onChange={(e) => handleNestedChange('experience', index, e)} className={inputClass} />
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-zinc-400">Achievements &amp; Responsibilities</span>
-                    <AIImproveButton
-                      onClick={() => handleAIEnhance('experience', index, 'description', exp.description)}
-                      isLoading={isAILoading === `experience-${index}-description`}
-                      disabled={!exp.description?.trim()}
-                      label={jobDescription ? 'Improve & Tailor' : 'Improve with AI'}
-                    />
-                  </div>
-                  <textarea name="description" value={exp.description || ''} onChange={(e) => handleNestedChange('experience', index, e)} className={`${inputClass} h-24 resize-y`} placeholder="Describe your work and measurable impact..." />
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
+        <ProjectsSection
+          projects={resume.projects}
+          handleNestedChange={handleNestedChange}
+          addSectionItem={addSectionItem}
+          removeSectionItem={removeSectionItem}
+          handleAIEnhance={handleAIEnhance}
+          isAILoading={isAILoading}
+          jobDescription={jobDescription}
+        />
 
-        {/* Projects */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-bold text-white">Projects</h2>
-            <button type="button" onClick={() => addSectionItem('projects')} className="text-xs font-semibold text-emerald-400 hover:text-emerald-300">
-              + Add Project
-            </button>
-          </div>
-          <div className="space-y-4">
-            {(resume.projects || []).map((proj, index) => (
-              <div key={proj.id || index} className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-zinc-500">Project {index + 1}</span>
-                  <button type="button" onClick={() => removeSectionItem('projects', index)} className="text-xs text-zinc-500 hover:text-red-400">
-                    Remove
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input type="text" name="title" placeholder="Project Title" value={proj.title || ''} onChange={(e) => handleNestedChange('projects', index, e)} className={inputClass} />
-                  <input type="text" name="duration" placeholder="Date / Tech Stack" value={proj.duration || ''} onChange={(e) => handleNestedChange('projects', index, e)} className={inputClass} />
-                </div>
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-zinc-400">Description</span>
-                    <AIImproveButton
-                      onClick={() => handleAIEnhance('projects', index, 'description', proj.description)}
-                      isLoading={isAILoading === `projects-${index}-description`}
-                      disabled={!proj.description?.trim()}
-                      label={jobDescription ? 'Improve & Tailor' : 'Improve with AI'}
-                    />
-                  </div>
-                  <textarea name="description" value={proj.description || ''} onChange={(e) => handleNestedChange('projects', index, e)} className={`${inputClass} h-24 resize-y`} placeholder="Describe what you built and its impact..." />
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Education */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-bold text-white">Education</h2>
-            <button type="button" onClick={() => addSectionItem('education')} className="text-xs font-semibold text-emerald-400 hover:text-emerald-300">
-              + Add Education
-            </button>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {(resume.education || []).map((edu, index) => (
-              <div key={edu.id || index} className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-zinc-500">Education {index + 1}</span>
-                  <button type="button" onClick={() => removeSectionItem('education', index)} className="text-xs text-zinc-500 hover:text-red-400">
-                    Remove
-                  </button>
-                </div>
-                <input type="text" name="degree" placeholder="Degree" value={edu.degree || ''} onChange={(e) => handleNestedChange('education', index, e)} className={inputClass} />
-                <input type="text" name="institution" placeholder="Institution" value={edu.institution || ''} onChange={(e) => handleNestedChange('education', index, e)} className={inputClass} />
-                <input type="text" name="duration" placeholder="Year / Duration" value={edu.duration || ''} onChange={(e) => handleNestedChange('education', index, e)} className={inputClass} />
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Skills */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-bold text-white">Skills</h2>
-            <button type="button" onClick={() => addSectionItem('skills')} className="text-xs font-semibold text-emerald-400 hover:text-emerald-300">
-              + Add Skill
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-2.5">
-            {(resume.skills || []).map((skill, index) => (
-              <div key={index} className="flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-1.5">
-                <input
-                  type="text"
-                  value={skill}
-                  onChange={(e) => handleSkillChange(index, e)}
-                  className="w-28 bg-transparent text-sm text-zinc-100 outline-none focus:w-40 transition-all"
-                  placeholder="Skill"
-                />
-                <button type="button" onClick={() => removeSectionItem('skills', index)} className="text-xs text-zinc-500 hover:text-red-400" aria-label="Remove skill">
-                  ×
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
+        <EducationSkillsSection
+          education={resume.education}
+          skills={resume.skills}
+          handleNestedChange={handleNestedChange}
+          handleSkillChange={handleSkillChange}
+          addSectionItem={addSectionItem}
+          removeSectionItem={removeSectionItem}
+        />
 
         {/* Export Actions */}
         <div className="flex flex-col sm:flex-row gap-3 border-t border-zinc-800 pt-6">
